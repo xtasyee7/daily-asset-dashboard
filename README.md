@@ -1,6 +1,6 @@
 # 个人每日资产估值看板
 
-极简、零运维、隐私优先的个人每日资产估值看板（监控 **MSTR**、**ASST**、**BTC**）。
+极简、零运维、隐私优先的个人每日资产估值看板（监控 **MSTR**、**ASST**、**VOO**、**QQQM**、**BTC**）。
 
 - 每天通过 **GitHub Actions** 在美股收盘后自动抓取收盘价与汇率（Frankfurter API）并写入 `static/prices.json`。
 - 前端为纯静态单页应用（Web/PWA），支持添加到手机主屏幕。

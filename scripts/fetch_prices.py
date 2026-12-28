@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """每日资产价格与汇率抓取脚本（零第三方依赖）.
 
-监控标的：MSTR、ASST（美股）、BTC（现货）
+监控标的：MSTR、ASST（美股）、VOO、QQQM（ETF）、BTC（现货）
 汇率来源：Frankfurter API（USD -> HKD, CNY）
 输出文件：static/prices.json
 
@@ -39,6 +39,8 @@ USER_AGENT = (
 ASSETS_CONFIG = [
     {"symbol": "MSTR", "name": "Strategy", "type": "stock", "yahoo": "MSTR", "stooq": "mstr.us"},
     {"symbol": "ASST", "name": "Strive", "type": "stock", "yahoo": "ASST", "stooq": "asst.us"},
+    {"symbol": "VOO", "name": "S&P 500 ETF", "type": "stock", "yahoo": "VOO", "stooq": "voo.us"},
+    {"symbol": "QQQM", "name": "NASDAQ 100 ETF", "type": "stock", "yahoo": "QQQM", "stooq": "qqqm.us"},
     {"symbol": "BTC", "name": "Bitcoin", "type": "crypto", "yahoo": "BTC-USD", "coingecko": "bitcoin"},
 ]
 
@@ -406,8 +408,9 @@ def main() -> int:
 
     write_json_atomic(OUTPUT_PATH, snapshot)
 
+    total_targets = len(ASSETS_CONFIG) + 1
     print(
-        f"Updated {OUTPUT_PATH}: fresh={fresh_count}/4, errors={len(run_errors)}, "
+        f"Updated {OUTPUT_PATH}: fresh={fresh_count}/{total_targets}, errors={len(run_errors)}, "
         f"updated_at={now_iso}"
     )
 
