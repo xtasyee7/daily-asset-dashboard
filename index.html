@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="资产看板" />
+  <title>个人每日资产估值看板</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131823;
+      --surface-2: #19202e;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fb;
+      --text-secondary: #98a2b3;
+      --text-muted: #667085;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --up: #22c55e;
+      --up-soft: rgba(34, 197, 94, 0.14);
+      --down: #ef4444;
+      --down-soft: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --bar-mstr: #38bdf8;
+      --bar-asst: #a78bfa;
+      --bar-btc: #f59e0b;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f5f7fa;
+        --surface: #ffffff;
+        --surface-2: #eef2f6;
+        --border: rgba(15, 23, 42, 0.08);
+        --border-strong: rgba(15, 23, 42, 0.14);
+        --text: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --accent: #0284c7;
+        --accent-soft: rgba(2, 132, 199, 0.1);
+        --up: #16a34a;
+        --up-soft: rgba(22, 163, 74, 0.1);
+        --down: #dc2626;
+        --down-soft: rgba(220, 38, 38, 0.1);
+        --warn: #d97706;
+        --warn-soft: rgba(217, 119, 6, 0.1);
+        --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn, .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+    }
+
+    .pill-btn {
+      height: 34px;
+      padding: 0 13px;
+    }
+
+    .pill-btn.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #06131f;
+    }
+
+    .icon-btn:active, .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .spin {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 币种切换条 */
+    .fx-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented button.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .fx-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* 警告提示条 */
+    .banner {
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: var(--warn);
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+
+    .banner.show {
+      display: flex;
+    }
+
+    /* 总览卡片 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      margin-bottom: 14px;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--surface) 100%);
+    }
+
+    .hero-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .hero-value {
+      font-size: clamp(30px, 8vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
+
+    .hero-pnl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-secondary);
+    }
+
+    .badge.up {
+      background: var(--up-soft);
+      color: var(--up);
+    }
+
+    .badge.down {
+      background: var(--down-soft);
+      color: var(--down);
+    }
+
+    .badge.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .badge.subtle {
+      font-weight: 600;
+      font-size: 11px;
+      padding: 2px 7px;
+    }
+
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    /* 仓位分布条 */
+    .alloc-wrap {
+      margin-bottom: 14px;
+    }
+
+    .alloc-bar {
+      display: flex;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-2);
+      gap: 2px;
+    }
+
+    .alloc-seg {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .alloc-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .alloc-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* 空持仓提示 */
+    .empty-hint {
+      display: none;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .empty-hint.show {
+      display: flex;
+    }
+
+    /* 标的卡片列表 */
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 4px 2px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .asset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .asset-card {
+      padding: 16px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .asset-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .asset-card:active {
+      transform: scale(0.99);
+    }
+
+    .asset-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .asset-id {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .ticker-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #0b0e14;
+      flex-shrink: 0;
+    }
+
+    .ticker-avatar.mstr { background: linear-gradient(135deg, #38bdf8, #0ea5e9); }
+    .ticker-avatar.asst { background: linear-gradient(135deg, #c4b5fd, #8b5cf6); }
+    .ticker-avatar.btc  { background: linear-gradient(135deg, #fcd34d, #f59e0b); }
+
+    .asset-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .asset-symbol {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .asset-fullname {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .asset-price-col {
+      text-align: right;
+    }
+
+    .asset-price {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .metric-value {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-left: 4px;
+      font-weight: 500;
+    }
+
+    .up-text { color: var(--up); }
+    .down-text { color: var(--down); }
+
+    .weight-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .weight-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* 编辑持仓抽屉 / 弹窗 */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    @media (min-width: 600px) {
+      .overlay {
+        align-items: center;
+      }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .sheet-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+    }
+
+    .form-group {
+      padding: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+    }
+
+    .form-group-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .sheet-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .sheet-actions-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: var(--down);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="./icons/icon.svg" alt="logo" />
+        <div>
+          <div class="brand-title">每日资产看板</div>
+          <div class="brand-sub">MSTR · ASST · BTC · 仅本地保存持仓</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="refreshBtn" class="icon-btn" type="button" title="刷新行情快照" aria-label="刷新行情快照">
+          <svg id="refreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+        <button id="editBtn" class="pill-btn primary" type="button">编辑持仓</button>
+      </div>
+    </header>
+
+    <section class="fx-bar" aria-label="币种切换与汇率">
+      <div class="segmented" role="tablist" aria-label="显示币种">
+        <button type="button" data-ccy="USD" class="active">USD</button>
+        <button type="button" data-ccy="HKD">HKD</button>
+        <button type="button" data-ccy="CNY">CNY</button>
+      </div>
+      <div id="fxNote" class="fx-note num">汇率加载中…</div>
+    </section>
+
+    <div id="staleBanner" class="banner" role="status">
+      <span>⚠</span>
+      <span id="staleBannerText"></span>
+    </div>
+
+    <section class="card hero-card" aria-label="组合总览">
+      <div class="hero-label-row">
+        <span id="totalValueLabel">组合总估值 (USD)</span>
+        <span id="costSummary" class="num">成本 --</span>
+      </div>
+      <div id="totalValue" class="hero-value num">--</div>
+      <div class="hero-pnl-row">
+        <span id="totalPnlBadge" class="badge num">浮盈亏 --</span>
+        <span id="totalPnlPctBadge" class="badge num">--</span>
+      </div>
+
+      <div id="allocWrap" class="alloc-wrap" hidden>
+        <div id="allocBar" class="alloc-bar"></div>
+        <div id="allocLegend" class="alloc-legend num"></div>
+      </div>
+
+      <div class="hero-meta">
+        <span id="updatedDateText">数据更新日期：--</span>
+        <span id="fxDateText">汇率日期：--</span>
+      </div>
+    </section>
+
+    <div id="emptyHint" class="empty-hint">
+      <span>尚未填写持仓数量与成本，数据仅保存在你的浏览器本地。</span>
+      <button id="emptyEditBtn" class="pill-btn primary" type="button" style="flex-shrink:0;">去填写</button>
+    </div>
+
+    <div class="section-title">
+      <span>监控标的</span>
+      <span style="font-weight:500;text-transform:none;letter-spacing:0;">点击卡片可修改持仓</span>
+    </div>
+
+    <section id="assetList" class="asset-list" aria-label="标的列表"></section>
+
+    <footer class="footer">
+      <div>所有底层行情均以 USD 计价，切换 HKD / CNY 仅做显示折算。</div>
+      <div>持仓与显示币种仅保存在浏览器 <code>localStorage</code>，不会上传至任何服务器。</div>
+    </footer>
+  </main>
+
+  <!-- 持仓编辑弹窗 -->
+  <div id="editorOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div id="editorTitle" class="sheet-title">编辑持仓</div>
+        <button id="closeEditorBtn" class="icon-btn" type="button" aria-label="关闭">✕</button>
+      </div>
+      <p class="sheet-desc">请输入股数 / 币数量与平均成本（USD）。保存后仅存储在本机浏览器，不写入 GitHub 仓库。</p>
+      <form id="holdingsForm">
+        <div id="formFields"></div>
+        <div class="sheet-actions">
+          <button id="clearBtn" class="pill-btn btn-danger" type="button">清空</button>
+          <div class="sheet-actions-right">
+            <button id="cancelBtn" class="pill-btn btn-ghost" type="button">取消</button>
+            <button class="pill-btn primary" type="submit">保存并计算</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    (() => {
+      const STORAGE_HOLDINGS = "asset_dashboard_holdings_v1";
+      const STORAGE_CURRENCY = "asset_dashboard_currency_v1";
+      const PRICE_URL = "./static/prices.json";
+
+      const ASSET_META = [
+        { symbol: "MSTR", name: "Strategy", typeLabel: "美股", color: "var(--bar-mstr)", cls: "mstr", stepHint: "如 10" },
+        { symbol: "ASST", name: "Strive", typeLabel: "美股", color: "var(--bar-asst)", cls: "asst", stepHint: "如 100" },
+        { symbol: "BTC", name: "Bitcoin", typeLabel: "现货", color: "var(--bar-btc)", cls: "btc", stepHint: "如 0.15" },
+      ];
+
+      const CCY_SYMBOLS = { USD: "$", HKD: "HK$", CNY: "¥" };
+      const VALID_CCYS = ["USD", "HKD", "CNY"];
+
+      let snapshot = null;
+      let holdings = loadHoldings();
+      let displayCurrency = loadCurrency();
+
+      // DOM 引用
+      const refreshBtn = document.getElementById("refreshBtn");
+      const refreshIcon = document.getElementById("refreshIcon");
+      const editBtn = document.getElementById("editBtn");
+      const emptyEditBtn = document.getElementById("emptyEditBtn");
+      const fxNoteEl = document.getElementById("fxNote");
+      const staleBanner = document.getElementById("staleBanner");
+      const staleBannerText = document.getElementById("staleBannerText");
+      const totalValueLabel = document.getElementById("totalValueLabel");
+      const totalValueEl = document.getElementById("totalValue");
+      const costSummaryEl = document.getElementById("costSummary");
+      const totalPnlBadge = document.getElementById("totalPnlBadge");
+      const totalPnlPctBadge = document.getElementById("totalPnlPctBadge");
+      const allocWrap = document.getElementById("allocWrap");
+      const allocBar = document.getElementById("allocBar");
+      const allocLegend = document.getElementById("allocLegend");
+      const updatedDateText = document.getElementById("updatedDateText");
+      const fxDateText = document.getElementById("fxDateText");
+      const emptyHint = document.getElementById("emptyHint");
+      const assetListEl = document.getElementById("assetList");
+      const editorOverlay = document.getElementById("editorOverlay");
+      const closeEditorBtn = document.getElementById("closeEditorBtn");
+      const cancelBtn = document.getElementById("cancelBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const holdingsForm = document.getElementById("holdingsForm");
+      const formFieldsEl = document.getElementById("formFields");
+      const toastEl = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+      }
+
+      function defaultHoldings() {
+        return {
+          MSTR: { qty: 0, avgCostUsd: 0 },
+          ASST: { qty: 0, avgCostUsd: 0 },
+          BTC: { qty: 0, avgCostUsd: 0 },
+        };
+      }
+
+      function sanitizeNum(value) {
+        const num = Number(value);
+        return Number.isFinite(num) && num >= 0 ? num : 0;
+      }
+
+      function loadHoldings() {
+        const base = defaultHoldings();
+        try {
+          const raw = localStorage.getItem(STORAGE_HOLDINGS);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          for (const item of ASSET_META) {
+            const entry = parsed && parsed[item.symbol];
+            if (entry && typeof entry === "object") {
+              base[item.symbol] = {
+                qty: sanitizeNum(entry.qty),
+                avgCostUsd: sanitizeNum(entry.avgCostUsd),
+              };
+            }
+          }
+        } catch {
+          // 忽略损坏的本地缓存
+        }
+        return base;
+      }
+
+      function saveHoldings(next) {
+        holdings = next;
+        try {
+          localStorage.setItem(STORAGE_HOLDINGS, JSON.stringify(next));
+        } catch {
+          showToast("浏览器存储失败，请检查隐私模式设置");
+        }
+      }
+
+      function loadCurrency() {
+        try {
+          const saved = localStorage.getItem(STORAGE_CURRENCY);
+          if (saved && VALID_CCYS.includes(saved)) return saved;
+        } catch {
+          // ignore
+        }
+        return "USD";
+      }
+
+      function saveCurrency(ccy) {
+        displayCurrency = ccy;
+        try {
+          localStorage.setItem(STORAGE_CURRENCY, ccy);
+        } catch {
+          // ignore
+        }
+      }
+
+      function isPos(n) {
+        return typeof n === "number" && Number.isFinite(n) && n > 0;
+      }
+
+      function getFxInfo() {
+        const fx = (snapshot && snapshot.fx) || {};
+        const rates = fx.rates || {};
+        const rate = displayCurrency === "USD" ? 1 : rates[displayCurrency];
+        if (isPos(rate)) {
+          return {
+            currency: displayCurrency,
+            rate,
+            date: fx.date || null,
+            stale: Boolean(fx.stale),
+            fallbackToUsd: false,
+          };
+        }
+        return {
+          currency: "USD",
+          rate: 1,
+          date: fx.date || null,
+          stale: true,
+          fallbackToUsd: displayCurrency !== "USD",
+        };
+      }
+
+      function formatMoney(valueUsd, fxInfo, options = {}) {
+        if (valueUsd === null || valueUsd === undefined || !Number.isFinite(valueUsd)) return "--";
+        const { signed = false, maxDecimals } = options;
+        const converted = valueUsd * fxInfo.rate;
+        const absVal = Math.abs(converted);
+        let decimals = maxDecimals;
+        if (decimals === undefined) {
+          if (absVal > 0 && absVal < 1) decimals = 4;
+          else decimals = 2;
+        }
+        const formatted = absVal.toLocaleString("en-US", {
+          minimumFractionDigits: Math.min(2, decimals),
+          maximumFractionDigits: decimals,
+        });
+        const prefix = CCY_SYMBOLS[fxInfo.currency] || "";
+        if (signed) {
+          if (converted > 0.000001) return `+${prefix}${formatted}`;
+          if (converted < -0.000001) return `-${prefix}${formatted}`;
+          return `${prefix}${formatted}`;
+        }
+        return converted < 0 ? `-${prefix}${formatted}` : `${prefix}${formatted}`;
+      }
+
+      function formatPct(value, signed = true) {
+        if (value === null || value === undefined || !Number.isFinite(value)) return "--";
+        const fixed = Math.abs(value).toFixed(2);
+        if (!signed) return `${fixed}%`;
+        if (value > 0.000001) return `+${fixed}%`;
+        if (value < -0.000001) return `-${fixed}%`;
+        return `0.00%`;
+      }
+
+      function formatQty(qty) {
+        if (!Number.isFinite(qty) || qty <= 0) return "0";
+        return qty.toLocaleString("en-US", { maximumFractionDigits: 8 });
+      }
+
+      function pnlClass(val) {
+        if (!Number.isFinite(val) || Math.abs(val) < 1e-8) return "";
+        return val > 0 ? "up" : "down";
+      }
+
+      function renderCurrencyButtons() {
+        document.querySelectorAll(".segmented button[data-ccy]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.ccy === displayCurrency);
+        });
+      }
+
+      function render() {
+        renderCurrencyButtons();
+        const fxInfo = getFxInfo();
+        const assetsMap = (snapshot && snapshot.assets) || {};
+        const errors = (snapshot && Array.isArray(snapshot.errors)) ? snapshot.errors : [];
+
+        // 汇率提示
+        if (displayCurrency === "USD") {
+          const hkd = snapshot?.fx?.rates?.HKD;
+          const cny = snapshot?.fx?.rates?.CNY;
+          if (isPos(hkd) && isPos(cny)) {
+            fxNoteEl.textContent = `1 USD ≈ ${hkd.toFixed(4)} HKD / ${cny.toFixed(4)} CNY`;
+          } else {
+            fxNoteEl.textContent = "基础币种：USD";
+          }
+        } else if (fxInfo.fallbackToUsd) {
+          fxNoteEl.textContent = `暂无 ${displayCurrency} 汇率，暂以 USD 显示`;
+        } else {
+          fxNoteEl.textContent = `参考汇率：1 USD = ${fxInfo.rate.toFixed(4)} ${fxInfo.currency}`;
+        }
+
+        // 计算组合总值与各项指标（底层统一 USD）
+        let totalValueUsd = 0;
+        let totalCostUsd = 0;
+        let hasAnyHolding = false;
+        let hasMissingPriceForHolding = false;
+        const staleTargets = [];
+
+        const rows = ASSET_META.map((meta) => {
+          const data = assetsMap[meta.symbol] || {};
+          const hold = holdings[meta.symbol] || { qty: 0, avgCostUsd: 0 };
+          const priceUsd = isPos(data.price) ? data.price : null;
+          const changePct = typeof data.change_pct === "number" && Number.isFinite(data.change_pct)
+            ? data.change_pct
+            : null;
+          const qty = sanitizeNum(hold.qty);
+          const avgCostUsd = sanitizeNum(hold.avgCostUsd);
+          const hasQty = qty > 0;
+          if (hasQty) hasAnyHolding = true;
+
+          if (data.stale && priceUsd !== null) staleTargets.push(meta.symbol);
+
+          const valueUsd = hasQty && priceUsd !== null ? qty * priceUsd : null;
+          const costUsd = hasQty && avgCostUsd > 0 ? qty * avgCostUsd : null;
+          if (hasQty && priceUsd === null) hasMissingPriceForHolding = true;
+
+          if (valueUsd !== null) totalValueUsd += valueUsd;
+          if (valueUsd !== null && costUsd !== null) totalCostUsd += costUsd;
+
+          const pnlUsd = valueUsd !== null && costUsd !== null ? valueUsd - costUsd : null;
+          const pnlPct = pnlUsd !== null && costUsd > 0 ? (pnlUsd / costUsd) * 100 : null;
+
+          return {
+            meta,
+            data,
+            qty,
+            avgCostUsd,
+            hasQty,
+            priceUsd,
+            changePct,
+            valueUsd,
+            costUsd,
+            pnlUsd,
+            pnlPct,
+          };
+        });
+
+        if (fxInfo.stale && displayCurrency !== "USD" && !fxInfo.fallbackToUsd) {
+          staleTargets.push("汇率");
+        }
+
+        // 警告横幅
+        const warnings = [];
+        if (staleTargets.length > 0) {
+          warnings.push(`${staleTargets.join("、")} 抓取失败或为缓存数据，当前沿用前一日数值`);
+        }
+        if (errors.length > 0 && staleTargets.length === 0) {
+          warnings.push(`最近一次更新存在 ${errors.length} 条异常记录`);
+        }
+        if (!snapshot || (!snapshot.updated_date && rows.every((r) => r.priceUsd === null))) {
+          warnings.length = 0;
+          warnings.push("尚未生成行情快照。请在 GitHub Actions 手动运行一次 Update Daily Prices 工作流，或在本地运行 python scripts/fetch_prices.py。");
+        }
+        if (warnings.length > 0) {
+          staleBannerText.textContent = warnings.join("；");
+          staleBanner.classList.add("show");
+        } else {
+          staleBanner.classList.remove("show");
+        }
+
+        // 顶部总览
+        totalValueLabel.textContent = `组合总估值 (${fxInfo.currency})`;
+        emptyHint.classList.toggle("show", !hasAnyHolding);
+
+        if (!hasAnyHolding) {
+          totalValueEl.textContent = formatMoney(0, fxInfo);
+          costSummaryEl.textContent = "成本 --";
+          totalPnlBadge.className = "badge num";
+          totalPnlBadge.textContent = "浮盈亏 --";
+          totalPnlPctBadge.className = "badge num";
+          totalPnlPctBadge.textContent = "--";
+          allocWrap.hidden = true;
+        } else {
+          const displayTotal = hasMissingPriceForHolding && totalValueUsd === 0 ? null : totalValueUsd;
+          totalValueEl.textContent = formatMoney(displayTotal, fxInfo);
+          costSummaryEl.textContent = totalCostUsd > 0 ? `成本 ${formatMoney(totalCostUsd, fxInfo)}` : "成本未填";
+
+          if (totalCostUsd > 0 && displayTotal !== null) {
+            const totalPnlUsd = totalValueUsd - totalCostUsd;
+            const totalPnlPct = (totalPnlUsd / totalCostUsd) * 100;
+            const cls = pnlClass(totalPnlUsd);
+            totalPnlBadge.className = `badge num ${cls}`;
+            totalPnlBadge.textContent = `浮盈亏 ${formatMoney(totalPnlUsd, fxInfo, { signed: true })}`;
+            totalPnlPctBadge.className = `badge num ${cls}`;
+            totalPnlPctBadge.textContent = formatPct(totalPnlPct);
+          } else {
+            totalPnlBadge.className = "badge num";
+            totalPnlBadge.textContent = "填入平均成本以计算浮盈亏";
+            totalPnlPctBadge.className = "badge num";
+            totalPnlPctBadge.textContent = "--";
+          }
+
+          // 仓位占比条
+          if (totalValueUsd > 0) {
+            allocWrap.hidden = false;
+            allocBar.innerHTML = rows
+              .filter((r) => r.valueUsd && r.valueUsd > 0)
+              .map((r) => {
+                const pct = (r.valueUsd / totalValueUsd) * 100;
+                return `<div class="alloc-seg" style="width:${pct.toFixed(2)}%;background:${r.meta.color};" title="${r.meta.symbol} ${pct.toFixed(1)}%"></div>`;
+              })
+              .join("");
+            allocLegend.innerHTML = rows
+              .filter((r) => r.valueUsd && r.valueUsd > 0)
+              .map((r) => {
+                const pct = (r.valueUsd / totalValueUsd) * 100;
+                return `<span><span class="alloc-dot" style="background:${r.meta.color};"></span>${r.meta.symbol} ${pct.toFixed(1)}%</span>`;
+              })
+              .join("");
+          } else {
+            allocWrap.hidden = true;
+          }
+        }
+
+        const updatedDate = snapshot?.updated_date || "--";
+        const fxDate = fxInfo.date || "--";
+        updatedDateText.textContent = `数据更新日期：${updatedDate}`;
+        fxDateText.textContent = `汇率日期：${fxDate}`;
+
+        // 渲染标的卡片
+        assetListEl.innerHTML = rows
+          .map((r) => {
+            const weight = r.valueUsd !== null && totalValueUsd > 0
+              ? (r.valueUsd / totalValueUsd) * 100
+              : 0;
+            const dayCls = r.changePct === null ? "" : pnlClass(r.changePct);
+            const pnlCls = r.pnlUsd === null ? "" : pnlClass(r.pnlUsd);
+            const asOfTag = r.data.as_of ? ` · ${r.data.as_of}` : "";
+            const staleTag = r.data.stale && r.priceUsd !== null
+              ? `<span class="badge warn subtle">沿用旧价</span>`
+              : "";
+            const priceDecimals = r.meta.symbol === "ASST" && r.priceUsd !== null && r.priceUsd < 20 ? 3 : 2;
+            const pnlValueStr = r.pnlUsd !== null
+              ? `${formatMoney(r.pnlUsd, fxInfo, { signed: true })}<span class="metric-sub">${formatPct(r.pnlPct)}</span>`
+              : "--";
+            const costLine = r.avgCostUsd > 0
+              ? `<span class="metric-sub">均价 ${formatMoney(r.avgCostUsd, fxInfo, { maxDecimals: r.meta.symbol === "ASST" && r.avgCostUsd < 20 ? 3 : 2 })}</span>`
+              : "";
+
+            return `
+              <article class="card asset-card" data-edit-symbol="${r.meta.symbol}">
+                <div class="asset-head">
+                  <div class="asset-id">
+                    <div class="ticker-avatar ${r.meta.cls}">${r.meta.symbol === "BTC" ? "₿" : r.meta.symbol}</div>
+                    <div>
+                      <div class="asset-name-row">
+                        <span class="asset-symbol">${r.meta.symbol}</span>
+                        <span class="badge subtle">${r.meta.typeLabel}</span>
+                        ${staleTag}
+                      </div>
+                      <div class="asset-fullname">${r.meta.name}${asOfTag}</div>
+                    </div>
+                  </div>
+                  <div class="asset-price-col">
+                    <div class="asset-price num">${formatMoney(r.priceUsd, fxInfo, { maxDecimals: priceDecimals })}</div>
+                    <span class="badge num ${dayCls}" style="font-size:11px;padding:2px 7px;">
+                      日涨跌 ${formatPct(r.changePct)}
+                    </span>
+                  </div>
+                </div>
+                <div class="metrics-grid">
+                  <div>
+                    <div class="metric-label">持有数量</div>
+                    <div class="metric-value num">${formatQty(r.qty)}${costLine}</div>
+                  </div>
+                  <div>
+                    <div class="metric-label">估算市值 (${fxInfo.currency})</div>
+                    <div class="metric-value num">${r.hasQty ? formatMoney(r.valueUsd, fxInfo) : "--"}</div>
+                  </div>
+                  <div>
+                    <div class="metric-label">浮盈亏</div>
+                    <div class="metric-value num ${pnlCls ? pnlCls + "-text" : ""}">${pnlValueStr}</div>
+                  </div>
+                  <div>
+                    <div class="metric-label">仓位占比</div>
+                    <div class="metric-value num">${r.valueUsd !== null && totalValueUsd > 0 ? weight.toFixed(1) + "%" : "--"}</div>
+                    <div class="weight-track">
+                      <div class="weight-fill" style="width:${weight.toFixed(1)}%;background:${r.meta.color};"></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      function buildEditorForm() {
+        formFieldsEl.innerHTML = ASSET_META.map((meta) => {
+          const h = holdings[meta.symbol] || { qty: 0, avgCostUsd: 0 };
+          return `
+            <div class="form-group">
+              <div class="form-group-title">
+                <span>${meta.symbol} · ${meta.name}</span>
+                <span class="badge subtle">${meta.typeLabel}</span>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label for="qty-${meta.symbol}">持有数量</label>
+                  <input
+                    id="qty-${meta.symbol}"
+                    name="qty-${meta.symbol}"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="any"
+                    placeholder="${meta.stepHint}"
+                    value="${h.qty > 0 ? h.qty : ""}"
+                  />
+                </div>
+                <div>
+                  <label for="cost-${meta.symbol}">平均成本 (USD)</label>
+                  <input
+                    id="cost-${meta.symbol}"
+                    name="cost-${meta.symbol}"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="any"
+                    placeholder="选填，USD"
+                    value="${h.avgCostUsd > 0 ? h.avgCostUsd : ""}"
+                  />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function openEditor(focusSymbol) {
+        buildEditorForm();
+        editorOverlay.classList.add("open");
+        if (focusSymbol) {
+          requestAnimationFrame(() => {
+            const el = document.getElementById(`qty-${focusSymbol}`);
+            if (el) el.focus();
+          });
+        }
+      }
+
+      function closeEditor() {
+        editorOverlay.classList.remove("open");
+      }
+
+      async function loadPrices(showFeedback = false) {
+        refreshIcon.classList.add("spin");
+        try {
+          const res = await fetch(`${PRICE_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          snapshot = await res.json();
+          if (showFeedback) showToast("已刷新最新快照");
+        } catch (err) {
+          if (showFeedback) showToast("读取行情快照失败");
+          console.warn("Failed to load prices.json:", err);
+        } finally {
+          refreshIcon.classList.remove("spin");
+          render();
+        }
+      }
+
+      // 事件绑定
+      document.querySelectorAll(".segmented button[data-ccy]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ccy = btn.dataset.ccy;
+          if (!VALID_CCYS.includes(ccy)) return;
+          saveCurrency(ccy);
+          render();
+        });
+      });
+
+      refreshBtn.addEventListener("click", () => loadPrices(true));
+      editBtn.addEventListener("click", () => openEditor());
+      emptyEditBtn.addEventListener("click", () => openEditor());
+      closeEditorBtn.addEventListener("click", closeEditor);
+      cancelBtn.addEventListener("click", closeEditor);
+      editorOverlay.addEventListener("click", (e) => {
+        if (e.target === editorOverlay) closeEditor();
+      });
+
+      assetListEl.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-edit-symbol]");
+        if (card) openEditor(card.dataset.editSymbol);
+      });
+
+      clearBtn.addEventListener("click", () => {
+        saveHoldings(defaultHoldings());
+        closeEditor();
+        render();
+        showToast("已清空本地持仓");
+      });
+
+      holdingsForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const next = defaultHoldings();
+        for (const meta of ASSET_META) {
+          const qtyVal = document.getElementById(`qty-${meta.symbol}`).value;
+          const costVal = document.getElementById(`cost-${meta.symbol}`).value;
+          next[meta.symbol] = {
+            qty: sanitizeNum(qtyVal),
+            avgCostUsd: sanitizeNum(costVal),
+          };
+        }
+        saveHoldings(next);
+        closeEditor();
+        render();
+        showToast("持仓已保存至本机浏览器");
+      });
+
+      // 注册 PWA Service Worker
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      render();
+      loadPrices(false);
+    })();
+  </script>
+</body>
+</html>
