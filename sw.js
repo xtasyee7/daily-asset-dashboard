@@ -1,4 +1,4 @@
-const CACHE_NAME = "daily-asset-dashboard-v2";
+const CACHE_NAME = "daily-asset-dashboard-v3";
 const APP_SHELL = [
   "./",
   "./index.html",

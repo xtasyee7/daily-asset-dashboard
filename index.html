@@ -60,6 +60,10 @@
       }
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -1664,6 +1668,8 @@
           totalRealizedBadge.textContent = `已实现 ${formatMoney(totalRealizedUsd, fxInfo, { signed: true })}`;
         } else {
           totalRealizedBadge.hidden = true;
+          totalRealizedBadge.className = "badge num";
+          totalRealizedBadge.textContent = "已实现 --";
         }
 
         updatedDateText.textContent = `数据更新日期：${snapshot?.updated_date || "--"}`;
