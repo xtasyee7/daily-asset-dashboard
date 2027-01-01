@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-31T21:59:54Z",
-  "updated_date": "2026-12-31",
+  "updated_at": "2027-01-01T21:58:20Z",
+  "updated_date": "2027-01-01",
   "base_currency": "USD",
   "fx": {
     "base": "USD",
@@ -70,12 +70,12 @@
       "symbol": "BTC",
       "name": "Bitcoin",
       "type": "crypto",
-      "price": 49390.0,
-      "prev_close": 48805.312358,
-      "change": 584.687642,
-      "change_pct": 1.198,
+      "price": 47651.0,
+      "prev_close": 49386.541854,
+      "change": -1735.541854,
+      "change_pct": -3.5142,
       "currency": "USD",
-      "as_of": "2026-12-31",
+      "as_of": "2027-01-01",
       "source": "coingecko",
       "stale": false
     }
